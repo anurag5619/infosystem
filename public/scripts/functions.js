@@ -3,14 +3,12 @@ let currentSelectedAppId = null;
 let currentSelectedSubcatId = null;
 const API_BASE = "http://localhost:5000/api";
 
-// Synchronize frontend structural state with backend API data source
 async function syncLocalDataState() {
     try {
         const res = await fetch(`${API_BASE}/applications`);
         applicationsData = await res.json();
         initializeTree();
         
-        // Keep the active view updated if a panel context is currently open
         if (currentSelectedAppId) {
             if (currentSelectedSubcatId) {
                 viewSubcategoryDetails(currentSelectedAppId, currentSelectedSubcatId);
@@ -19,11 +17,10 @@ async function syncLocalDataState() {
             }
         }
     } catch (err) {
-        console.error("Database structural state ingestion failure:", err);
+        console.error("Database status sync exception:", err);
     }
 }
 
-// Live Clock Sync 
 function updateWorldClocks() {
     const timeOptions = { hour: '2-digit', minute: '2-digit', hour12: true };
     document.getElementById('clock-ssf').innerText = new Intl.DateTimeFormat('en-US', { ...timeOptions, timeZone: 'America/Los_Angeles' }).format(new Date());
@@ -31,7 +28,6 @@ function updateWorldClocks() {
     document.getElementById('clock-india').innerText = new Intl.DateTimeFormat('en-US', { ...timeOptions, timeZone: 'Asia/Kolkata' }).format(new Date());
 }
 
-// Time Planner Conversion Tool Logic
 function convertTime() {
     const inputTime = document.getElementById('converterTime').value;
     const sourceZone = document.getElementById('converterSource').value;
@@ -53,9 +49,9 @@ function convertTime() {
     document.getElementById('res-india').innerText = new Intl.DateTimeFormat('en-US', { ...printOptions, timeZone: 'Asia/Kolkata' }).format(calculatedDateObject);
 }
 
-// Build and Render the Sidebar Tree Menu
 function initializeTree() {
     const treeRoot = document.getElementById("applicationTree");
+    if (!treeRoot) return;
     treeRoot.innerHTML = "";
     applicationsData.forEach(app => {
         const li = document.createElement("li");
@@ -80,8 +76,6 @@ function initializeTree() {
                 📁 <strong>${app.name}</strong>
             </div>
             <ul class="tree-children ${isCurrentlySelected ? '' : 'hidden'}">
-                <li class="leaf-node core-leaf" id="leaf-core-${app.id}" onclick="viewAppDetails(${app.id}, 'info'); event.stopPropagation();">ℹ️ Core Specifications</li>
-                <li class="leaf-node task-leaf" id="leaf-task-${app.id}" onclick="viewAppDetails(${app.id}, 'tasks'); event.stopPropagation();">📋 Operational Tasks</li>
                 ${subcatLeafNodesHtml}
             </ul>`;
         treeRoot.appendChild(li);
@@ -110,20 +104,6 @@ function highlightActiveLeaf(elementId) {
     if(activeLeaf) activeLeaf.classList.add('active-leaf');
 }
 
-// Special Field Formatting Renders (Links and Badges)
-function renderValueContent(key, value) {
-    if (!value) return "-";
-    if (key.toLowerCase().includes('link') || value.startsWith('http://') || value.startsWith('https://')) {
-        return `<a href="${value}" target="_blank">Open Remote Link</a>`;
-    }
-    if (key.toLowerCase().includes('licensing')) {
-        let cls = value.toLowerCase() === 'yes' ? 'badge-yes' : 'badge-no';
-        return `<span class="badge ${cls}">${value}</span>`;
-    }
-    return value;
-}
-
-// View App Details Dashboard Panel Contexts
 function viewAppDetails(appId, focalSection) {
     currentSelectedAppId = appId;
     currentSelectedSubcatId = null;
@@ -134,72 +114,24 @@ function viewAppDetails(appId, focalSection) {
     document.getElementById("subcategoryData").style.display = "none";
     document.getElementById("dashboardData").style.display = "flex";
 
-    if (focalSection === 'tasks') highlightActiveLeaf(`leaf-task-${appId}`);
-    else highlightActiveLeaf(`leaf-core-${appId}`);
-
+    highlightActiveLeaf(`leaf-core-${appId}`);
     document.getElementById("appNameTitle").innerText = app.name;
-    document.getElementById("appDomainHeader").innerText = app.domain || "Unassigned Domain Context";
+    document.getElementById("appDomainHeader").innerText = app.domain || "Unassigned Domain Category";
 
-    renderCoreSpecsGrid(app);
-    renderServerEnvsGrid(app);
     renderTasksTable(app);
 }
 
-// Render Core Specifications Grid Card Properties
-function renderCoreSpecsGrid(app) {
-    const grid = document.getElementById("coreSpecsGrid");
-    grid.innerHTML = "";
-    if(!app.coreSpecs || app.coreSpecs.length === 0) {
-        grid.innerHTML = `<div class="field-value grid-full-width" style="color:var(--text-light)">No custom specification attributes documented.</div>`;
-        return;
-    }
-    app.coreSpecs.forEach((spec) => {
-        const isFullWidth = spec.key.toLowerCase().includes('description') || spec.value.length > 50;
-        grid.innerHTML += `
-            <div class="info-field ${isFullWidth ? 'grid-full-width' : ''}">
-                <div class="field-header-row">
-                    <span class="field-label">${spec.key}</span>
-                </div>
-                <div class="field-value">${renderValueContent(spec.key, spec.value)}</div>
-            </div>`;
-    });
-}
-
-// Render Infrastructure Server Nodes Details Layout Grid
-function renderServerEnvsGrid(app) {
-    const grid = document.getElementById("serverEnvsGrid");
-    grid.innerHTML = "";
-    if(!app.serverDetails || app.serverDetails.length === 0) {
-        grid.innerHTML = `<div class="field-value grid-full-width" style="color:var(--text-light)">No environment parameters logged.</div>`;
-        return;
-    }
-    app.serverDetails.forEach((env) => {
-        grid.innerHTML += `
-            <div class="info-field">
-                <div class="field-header-row">
-                    <span class="field-label">${env.key}</span>
-                </div>
-                <div class="field-value" style="font-family: monospace; color:#0369a1;">${env.value}</div>
-            </div>`;
-    });
-}
-
-// Render Tasks Data Table Matrix
-// --- NEW HELPER FUNCTION FOR TASK STATUS DYNAMIC COLORING ---
 function getTaskStatusStyle(status) {
     switch (status) {
-        case 'Completed':
-            return { bg: '#dcfce7', text: '#15803d', border: '#bbf7d0' }; // Soft green theme
-        case 'In Progress':
-            return { bg: '#fef3c7', text: '#b45309', border: '#fde68a' }; // Soft amber/warning theme
-        case 'Pending':
-        default:
-            return { bg: '#f1f5f9', text: '#475569', border: '#cbd5e1' }; // Clean slate/neutral theme
+        case 'Completed': return { bg: '#dcfce7', text: '#15803d', border: '#bbf7d0' }; 
+        case 'In Progress': return { bg: '#fef3c7', text: '#b45309', border: '#fde68a' }; 
+        default: return { bg: '#f1f5f9', text: '#475569', border: '#cbd5e1' }; 
     }
 }
 
 function renderTasksTable(app) {
     const tbody = document.getElementById("taskTableBody"); 
+    if (!tbody) return;
     tbody.innerHTML = "";
     if (!app.tasks || app.tasks.length === 0) {
         tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--text-light)">No operational task items tracked.</td></tr>`;
@@ -208,65 +140,31 @@ function renderTasksTable(app) {
     
     app.tasks.forEach((task) => {
         let deadlineDisplay = 'N/A';
-        
-        // Formatted Clean DD-MM-YYYY Date Parser
         if (task.deadline) {
             const dateObj = new Date(task.deadline);
-            const day = String(dateObj.getUTCDate()).padStart(2, '0');
-            const month = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
-            const year = dateObj.getUTCFullYear();
-            const formattedDate = `${day}-${month}-${year}`;
-
-            const today = new Date();
-            today.setHours(0,0,0,0); 
-            
-            const targetDate = new Date(task.deadline);
-            targetDate.setHours(0,0,0,0);
-            
-            const timeDiff = targetDate.getTime() - today.getTime();
-            const daysLeft = Math.ceil(timeDiff / (1000 * 60 * 60 * 24));
-            
-            if (task.status === 'Completed') {
-                deadlineDisplay = `<span style="font-family: monospace; color: var(--text-light); text-decoration: line-through;">${formattedDate}</span>`;
-            } else if (daysLeft < 0) {
-                deadlineDisplay = `<span style="color:var(--danger); font-weight:bold; font-family: monospace;">⚠️ OVERDUE (${formattedDate})</span>`;
-            } else if (daysLeft <= 2) {
-                deadlineDisplay = `<span style="color:var(--warning); font-weight:bold; font-family: monospace;">⏳ DUE SOON (${formattedDate})</span>`;
-            } else {
-                deadlineDisplay = `<span style="font-family: monospace; color: var(--text-main);">${formattedDate}</span>`;
-            }
+            const formattedDate = `${String(dateObj.getUTCDate()).padStart(2, '0')}-${String(dateObj.getUTCMonth() + 1).padStart(2, '0')}-${dateObj.getUTCFullYear()}`;
+            deadlineDisplay = `<span style="font-family: monospace;">${formattedDate}</span>`;
         }
 
-        // Fetch dynamic status color presets based on the current record state
         const statusColors = getTaskStatusStyle(task.status);
-
         tbody.innerHTML += `
             <tr id="task-row-${task.id}">
-                <td style="${task.status === 'Completed' ? 'text-decoration: line-through; color: var(--text-light);' : ''}">
-                    <strong>${task.name}</strong>
-                </td>
+                <td><strong>${task.name}</strong></td>
                 <td>
-                    <select 
-                        class="inline-status-select" 
-                        style="background-color: ${statusColors.bg}; color: ${statusColors.text}; border: 1px solid ${statusColors.border}; font-weight: 600; padding: 4px 8px; border-radius: 4px; transition: all 0.2s ease;"
-                        onchange="handleLiveStatusChange(${task.id}, this)"
-                    >
+                    <select class="inline-status-select" 
+                        style="background-color: ${statusColors.bg}; color: ${statusColors.text}; border: 1px solid ${statusColors.border}; font-weight: 600; padding: 4px 8px; border-radius: 4px;"
+                        onchange="handleLiveStatusChange(${task.id}, this)">
                         <option value="Pending" ${task.status === 'Pending' ? 'selected' : ''}>Pending</option>
                         <option value="In Progress" ${task.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
                         <option value="Completed" ${task.status === 'Completed' ? 'selected' : ''}>Completed</option>
                     </select>
                 </td>
                 <td>${deadlineDisplay}</td>
-                <td style="text-align:center;">
-                    <button class="btn-row-del" onclick="deleteTaskItem(${task.id})">❌</button>
-                </td>
+                <td style="text-align:center;"><button class="btn-row-del" onclick="deleteTaskItem(${task.id})">❌</button></td>
             </tr>`;
     });
 }
 
-// ==========================================
-// APPLICATION PROFILE ACTIONS (API-DRIVEN)
-// ==========================================
 async function handleFormSubmission(event) {
     event.preventDefault();
     const name = document.getElementById("formName").value.trim();
@@ -277,11 +175,7 @@ async function handleFormSubmission(event) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, domain })
     });
-    
-    if(res.ok) {
-        closeModal();
-        await syncLocalDataState();
-    }
+    if(res.ok) { closeModal(); await syncLocalDataState(); }
 }
 
 async function renameCurrentApplication() {
@@ -299,9 +193,8 @@ async function renameCurrentApplication() {
 }
 
 async function deleteCurrentApplication() {
-    if (!currentSelectedAppId || !confirm("Are you sure you want to delete this profile system entirely?")) return;
+    if (!currentSelectedAppId || !confirm("Delete this profile profile system entirely?")) return;
     await fetch(`${API_BASE}/applications/${currentSelectedAppId}`, { method: "DELETE" });
-    
     currentSelectedAppId = null;
     document.getElementById("dashboardData").style.display = "none";
     document.getElementById("subcategoryData").style.display = "none";
@@ -309,56 +202,6 @@ async function deleteCurrentApplication() {
     await syncLocalDataState();
 }
 
-// ==========================================
-// SPECIFICATIONS & ENVS ACTIONS (API-DRIVEN)
-// ==========================================
-async function addCoreSpecificationField() {
-    if (!currentSelectedAppId) return;
-    const keyInput = document.getElementById("newCoreKey");
-    const valInput = document.getElementById("newCoreVal");
-    const key = keyInput.value.trim();
-    const value = valInput.value.trim();
-
-    if (!key || !value) return alert("Specification Labels and Value entries are required.");
-
-    const res = await fetch(`${API_BASE}/applications/${currentSelectedAppId}/specs`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key, value })
-    });
-
-    if (res.ok) {
-        keyInput.value = ""; 
-        valInput.value = "";
-        await syncLocalDataState();
-    }
-}
-
-async function addServerEnvironmentField() {
-    if (!currentSelectedAppId) return;
-    const keyInput = document.getElementById("newEnvKey");
-    const valInput = document.getElementById("newEnvVal");
-    const key = keyInput.value.trim();
-    const value = valInput.value.trim();
-
-    if (!key || !value) return alert("Environment Target Names and Endpoint addresses are required.");
-
-    const res = await fetch(`${API_BASE}/applications/${currentSelectedAppId}/servers`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key, value })
-    });
-
-    if (res.ok) {
-        keyInput.value = ""; 
-        valInput.value = "";
-        await syncLocalDataState();
-    }
-}
-
-// ==========================================
-// OPERATIONAL TASK ACTIONS (API-DRIVEN)
-// ==========================================
 async function addPendingTask() {
     if (!currentSelectedAppId) return;
     const name = document.getElementById("newTaskName").value.trim();
@@ -386,109 +229,46 @@ async function updateTaskStatus(taskId, newStatus) {
 }
 
 async function deleteTaskItem(taskId) {
-    if (!confirm("Remove this operational task tracking parameter?")) return;
+    if (!confirm("Remove this operational task item?")) return;
     await fetch(`${API_BASE}/tasks/${taskId}`, { method: "DELETE" });
     await syncLocalDataState();
 }
 
 // ==========================================
-// SUBCATEGORY & SCHEMA ACTIONS (API-DRIVEN)
+// SUBCATEGORY ROUTING MODULES
 // ==========================================
-async function addNewSubcategoryPrompt() {
+function addNewSubcategoryPrompt() {
     if (!currentSelectedAppId) return;
-    const subcatName = prompt("Enter a descriptive title for the new functional subcategory structure:");
-    if (!subcatName || subcatName.trim() === "") return;
+    document.getElementById("modalSubcatName").value = "";
+    document.getElementById("modalSubcatTemplate").value = "custom";
+    document.getElementById("subcatFormModal").style.display = "flex";
+}
+
+function closeSubcatModal() {
+    document.getElementById("subcatFormModal").style.display = "none";
+}
+
+async function submitNewSubcategoryWithTemplate() {
+    const name = document.getElementById("modalSubcatName").value.trim();
+    const template = document.getElementById("modalSubcatTemplate").value;
+    if (!name) return alert("Subcategory Title field is required.");
+
+    const computedName = template === 'email' ? `📧 ${name}` : name;
 
     const res = await fetch(`${API_BASE}/applications/${currentSelectedAppId}/subcategories`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: subcatName.trim() })
+        body: JSON.stringify({ name: computedName })
     });
     
     if (res.ok) {
-        const data = await res.json();
-        currentSelectedSubcatId = data.id;
+        const subcat = await res.json();
+        currentSelectedSubcatId = subcat.id;
+        closeSubcatModal();
         await syncLocalDataState();
     }
 }
 
-async function renameCurrentSubcategory() {
-    if (!currentSelectedAppId || !currentSelectedSubcatId) return;
-    
-    const app = applicationsData.find(a => a.id === currentSelectedAppId);
-    if (!app) return;
-    const subcat = app.subcategories.find(s => s.id === currentSelectedSubcatId);
-    if (!subcat) return;
-
-    const newName = prompt("Enter a new name for this subcategory scope folder:", subcat.name);
-    if (newName === null) return; 
-    if (newName.trim() === "") return alert("Subcategory name metrics cannot be empty.");
-
-    try {
-        const res = await fetch(`${API_BASE}/subcategories/${currentSelectedSubcatId}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name: newName.trim() })
-        });
-
-        if (res.ok) {
-            await syncLocalDataState();
-        }
-    } catch (err) {
-        console.error("Subcategory rename error:", err);
-    }
-}
-
-async function deleteCurrentSubcategory() {
-    if (!currentSelectedAppId || !currentSelectedSubcatId) return;
-    if (!confirm("Are you sure you want to permanently prune this subcategory layer folder system?")) return;
-
-    try {
-        const res = await fetch(`${API_BASE}/subcategories/${currentSelectedSubcatId}`, {
-            method: "DELETE"
-        });
-
-        if (res.ok) {
-            const backupAppId = currentSelectedAppId;
-            currentSelectedSubcatId = null;
-            await syncLocalDataState();
-            viewAppDetails(backupAppId, 'info');
-        }
-    } catch (err) {
-        console.error("Subcategory removal error:", err);
-    }
-}
-
-async function addSubcategorySchemaField() {
-    if (!currentSelectedAppId || !currentSelectedSubcatId) return;
-    
-    const keyInput = document.getElementById("newSchemaKey"); 
-    const valInput = document.getElementById("newSchemaValue");
-    const key = keyInput.value.trim(); 
-    const value = valInput.value.trim();
-
-    if (!key || !value) return alert("Both Key Labels and Value parameters are required.");
-
-    try {
-        const res = await fetch(`${API_BASE}/subcategories/${currentSelectedSubcatId}/schema`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ key, value })
-        });
-
-        if (res.ok) {
-            keyInput.value = ""; 
-            valInput.value = "";
-            await syncLocalDataState();
-        } else {
-            alert("Failed to save schema entry to database.");
-        }
-    } catch (err) {
-        console.error("Schema insertion error:", err);
-    }
-}
-
-// Render Subcategory Workspace Custom Schema Matrix Grid Tables
 function viewSubcategoryDetails(appId, subcatId) {
     currentSelectedAppId = appId; 
     currentSelectedSubcatId = subcatId;
@@ -506,40 +286,254 @@ function viewSubcategoryDetails(appId, subcatId) {
     renderSubcatSchemaTable(subcat);
 }
 
+// ===================================================
+// RENDER MODULE: IMPROVED AUTO-DETECTION TABLE FORMAT
+// ===================================================
 function renderSubcatSchemaTable(subcat) {
-    const tbody = document.getElementById("subcatSchemaTableBody"); 
+    const thead = document.getElementById("subcatSchemaTableHeader");
+    const tbody = document.getElementById("subcatSchemaTableBody");
+    const formContainer = document.getElementById("subcatInlineFormContainer");
+    
+    thead.innerHTML = "";
     tbody.innerHTML = "";
-    if (!subcat.schemaFields || subcat.schemaFields.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:var(--text-light)">No schema entries added inside this subcategory yet.</td></tr>`;
-        return;
-    }
-    subcat.schemaFields.forEach((field) => {
-        tbody.innerHTML += `
+    formContainer.innerHTML = "";
+
+    // FIXED DETECTION: Looks for emoji OR the word "email" anywhere in the folder title name
+    const subcatLowerName = subcat.name.toLowerCase();
+    const isEmailTemplate = subcat.name.startsWith("📧") || subcatLowerName.includes("email");
+
+    if (isEmailTemplate) {
+        // --- MULTI-COLUMN ACCOUNT ROW LAYOUT GRID ---
+        thead.innerHTML = `
             <tr>
-                <td><strong style="color: var(--text-main); font-weight: 600;">${field.key}</strong></td>
-                <td><div style="background:#f8fafc; padding: 4px 8px; border-radius:4px; border:1px solid #e2e8f0; font-family:monospace; color:#0369a1;">${field.value}</div></td>
-                <td style="text-align:center;"><button class="btn-row-del">❌</button></td>
+                <th>Account</th>
+                <th>Email Address</th>
+                <th>Password</th>
+                <th style="width:100px; text-align:center;">Action</th>
             </tr>`;
+
+        const accountGroups = {};
+        if (subcat.schemaFields) {
+            subcat.schemaFields.forEach(f => {
+                let groupId = "legacy";
+                let keyName = f.key;
+                
+                if (f.key.includes("::")) {
+                    const parts = f.key.split("::");
+                    groupId = parts[0];
+                    keyName = parts[1];
+                } else {
+                    // Adapt standalone fields that were already entered before
+                    groupId = "row_" + f.id;
+                    keyName = f.key;
+                }
+                
+                if (!accountGroups[groupId]) accountGroups[groupId] = { id: groupId, recordIds: [] };
+                accountGroups[groupId][keyName] = f.value;
+                accountGroups[groupId].recordIds.push(f.id);
+            });
+        }
+
+        const groupsArray = Object.keys(accountGroups);
+        if (groupsArray.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--text-light)">No account entries found. Add your first record below!</td></tr>`;
+        } else {
+            groupsArray.forEach(gKey => {
+                const grp = accountGroups[gKey];
+                
+                // Fallbacks to handle fields cleanly matching user's exact capitalization variants
+                const accName = grp["Account"] || grp["account"] || "-";
+                const emailAddr = grp["Email"] || grp["email"] || grp["Email Address"] || grp["email address"] || "-";
+                const passVal = grp["Password"] || grp["password"] || "";
+                
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong style="color:var(--text-main); font-weight:600;">${accName}</strong></td>
+                        <td><span class="credential-plain-text">${emailAddr}</span></td>
+                        <td>
+                            <div class="credential-field-container" style="border:none; padding:0; background:none; min-height:auto;">
+                                <span id="pass-val-${grp.id}" data-raw-text="${passVal}" data-hidden="true" class="credential-masked-text">••••••••</span>
+                                <div class="credential-action-buttons">
+                                    <button title="Toggle Visibility" onclick="togglePasswordDisplay('${grp.id}')" class="btn-cred-utility">👁️</button>
+                                    <button title="Copy to Clipboard" onclick="copyCredentialToClipboard('${passVal}', this)" class="btn-cred-utility">📋</button>
+                                </div>
+                            </div>
+                        </td>
+                        <td style="text-align:center;">
+                            <button class="btn-row-del" title="Delete Row" onclick="deleteBulkAccountGroup('${grp.recordIds.join(',')}')">❌</button>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        // Updated Submission Form layout to collect details simultaneously in matching single row columns
+        formContainer.innerHTML = `
+            <input type="text" id="addEmailAcc" placeholder="Account Name (e.g. Gmail)" style="flex:1;">
+            <input type="text" id="addEmailAddr" placeholder="Email Address" style="flex:1;">
+            <input type="text" id="addEmailPass" placeholder="Password" style="flex:1;">
+            <button class="btn-submit-inline" onclick="submitNewAccountRowRecords()">Add Account Row</button>
+        `;
+
+    } else {
+        // --- LEGACY INDEPENDENT GENERIC DATA SHEET LIST ---
+        thead.innerHTML = `
+            <tr>
+                <th style="width:250px;">Heading Option Label</th>
+                <th>Entry Value Details</th>
+                <th style="width:80px; text-align:center;">Action</th>
+            </tr>`;
+
+        if (!subcat.schemaFields || subcat.schemaFields.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:var(--text-light)">No entries added inside this subcategory yet.</td></tr>`;
+        } else {
+            subcat.schemaFields.forEach((field) => {
+                const isPassword = field.key.toLowerCase().includes('password') || field.key.toLowerCase().includes('secret');
+                let valueColumnHTML = "";
+                if (isPassword) {
+                    valueColumnHTML = `
+                        <div class="credential-field-container">
+                            <span id="pass-val-${field.id}" data-raw-text="${field.value}" data-hidden="true" class="credential-masked-text">••••••••</span>
+                            <div class="credential-action-buttons">
+                                <button title="Toggle Visibility" onclick="togglePasswordDisplay('${field.id}')" class="btn-cred-utility">👁️</button>
+                                <button title="Copy to Clipboard" onclick="copyCredentialToClipboard('${field.value}', this)" class="btn-cred-utility">📋</button>
+                            </div>
+                        </div>`;
+                } else {
+                    valueColumnHTML = `
+                        <div class="credential-field-container">
+                            <span class="credential-plain-text">${field.value}</span>
+                            <div class="credential-action-buttons">
+                                <button title="Copy to Clipboard" onclick="copyCredentialToClipboard('${field.value}', this)" class="btn-cred-utility">📋</button>
+                            </div>
+                        </div>`;
+                }
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong style="color: var(--text-main); font-weight: 600;">${field.key}</strong></td>
+                        <td>${valueColumnHTML}</td>
+                        <td style="text-align:center;">
+                            <button class="btn-row-del" title="Delete Entry" onclick="deleteSubcategorySchemaRow(${field.id})">❌</button>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        formContainer.innerHTML = `
+            <input type="text" id="newSchemaKey" placeholder="Heading Option">
+            <input type="text" id="newSchemaValue" placeholder="Entry Value Context Details">
+            <button class="btn-submit-inline" onclick="addSubcategorySchemaField()">Add Entry</button>
+        `;
+    }
+}
+
+// Loops and dispatches multi-column row records to the database sequentially
+async function submitNewAccountRowRecords() {
+    const account = document.getElementById("addEmailAcc").value.trim();
+    const email = document.getElementById("addEmailAddr").value.trim();
+    const password = document.getElementById("addEmailPass").value.trim();
+
+    if (!account || !email || !password) return alert("Please fill in Account, Email, and Password fields to create a row.");
+
+    const rowGroupId = "ACC" + Date.now();
+    const payloads = [
+        { key: `${rowGroupId}::Account`, value: account },
+        { key: `${rowGroupId}::Email`, value: email },
+        { key: `${rowGroupId}::Password`, value: password }
+    ];
+
+    for (const item of payloads) {
+        await fetch(`${API_BASE}/subcategories/${currentSelectedSubcatId}/schema`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ key: item.key, value: item.value })
+        });
+    }
+
+    await syncLocalDataState();
+}
+
+async function deleteBulkAccountGroup(idsCsvString) {
+    if (!confirm("Permanently remove this account row?")) return;
+    const ids = idsCsvString.split(",");
+    for (const id of ids) {
+        if(id && id.trim() !== "" && !id.startsWith("row_")) {
+            await fetch(`${API_BASE}/subcategory-schemas/${id}`, { method: "DELETE" });
+        } else if (id.startsWith("row_")) {
+            const rawId = id.replace("row_", "");
+            await fetch(`${API_BASE}/subcategory-schemas/${rawId}`, { method: "DELETE" });
+        }
+    }
+    await syncLocalDataState();
+}
+
+async function addSubcategorySchemaField() {
+    const key = document.getElementById("newSchemaKey").value.trim(); 
+    const value = document.getElementById("newSchemaValue").value.trim();
+    if (!key || !value) return alert("Both Labels and Value fields are required.");
+
+    await fetch(`${API_BASE}/subcategories/${currentSelectedSubcatId}/schema`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key, value })
+    });
+    await syncLocalDataState();
+}
+
+async function deleteSubcategorySchemaRow(schemaId) {
+    if (!confirm("Are you sure you want to permanently delete this entry?")) return;
+    await fetch(`${API_BASE}/subcategory-schemas/${schemaId}`, { method: "DELETE" });
+    await syncLocalDataState();
+}
+
+function togglePasswordDisplay(fieldId) {
+    const element = document.getElementById(`pass-val-${fieldId}`);
+    if (!element) return;
+    const isHidden = element.getAttribute("data-hidden") === "true";
+    if (isHidden) {
+        element.innerText = element.getAttribute("data-raw-text");
+        element.setAttribute("data-hidden", "false");
+    } else {
+        element.innerText = "••••••••";
+        element.setAttribute("data-hidden", "true");
+    }
+}
+
+function copyCredentialToClipboard(text, buttonElement) {
+    navigator.clipboard.writeText(text).then(() => {
+        const nativeIcon = buttonElement.innerText;
+        buttonElement.innerText = "✅";
+        setTimeout(() => { buttonElement.innerText = nativeIcon; }, 1000);
     });
 }
 
-// Intercept select updates to dynamically swap element colors before committing to the database
-async function handleLiveStatusChange(taskId, selectElement) {
-    const newStatus = selectElement.value;
-    
-    // 1. Immediately switch styling elements locally for instant UI feedback
-    const colors = getTaskStatusStyle(newStatus);
-    selectElement.style.backgroundColor = colors.bg;
-    selectElement.style.color = colors.text;
-    selectElement.style.borderColor = colors.border;
+async function renameCurrentSubcategory() {
+    if (!currentSelectedSubcatId) return;
+    const app = applicationsData.find(a => a.id === currentSelectedAppId);
+    const subcat = app.subcategories.find(s => s.id === currentSelectedSubcatId);
+    const cleanName = subcat.name.replace("📧 ", "");
+    const newName = prompt("Enter a new title for this subcategory folder:", cleanName);
+    if (!newName || newName.trim() === "") return;
 
-    // 2. Fire database state changes upstream asynchronously
-    await updateTaskStatus(taskId, newStatus);
+    const computedName = subcat.name.startsWith("📧") ? `📧 ${newName.trim()}` : newName.trim();
+
+    await fetch(`${API_BASE}/subcategories/${currentSelectedSubcatId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: computedName })
+    });
+    await syncLocalDataState();
 }
 
-// ==========================================
-// INTERFACE UTILITIES & LIFECYCLE SEEDS
-// ==========================================
+async function deleteCurrentSubcategory() {
+    if (!confirm("Prune this functional subcategory structure entirely?")) return;
+    await fetch(`${API_BASE}/subcategories/${currentSelectedSubcatId}`, { method: "DELETE" });
+    const backId = currentSelectedAppId;
+    currentSelectedSubcatId = null;
+    await syncLocalDataState();
+    viewAppDetails(backId, 'all');
+}
+
 function filterTree() {
     const query = document.getElementById("treeSearch").value.toLowerCase();
     document.querySelectorAll("#applicationTree > .tree-node").forEach(item => {
@@ -550,9 +544,8 @@ function filterTree() {
 function openModal() { document.getElementById("appFormModal").style.display = "flex"; }
 function closeModal() { document.getElementById("appFormModal").style.display = "none"; document.getElementById("appProfileForm").reset(); }
 
-window.onload = function() {
+window.onload = function() { 
     syncLocalDataState();
-    updateWorldClocks();
-    convertTime();
-    setInterval(updateWorldClocks, 1000);
+    updateWorldClocks(); 
+    setInterval(updateWorldClocks, 1000); 
 };
