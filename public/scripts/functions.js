@@ -185,6 +185,19 @@ function renderServerEnvsGrid(app) {
 }
 
 // Render Tasks Data Table Matrix
+// --- NEW HELPER FUNCTION FOR TASK STATUS DYNAMIC COLORING ---
+function getTaskStatusStyle(status) {
+    switch (status) {
+        case 'Completed':
+            return { bg: '#dcfce7', text: '#15803d', border: '#bbf7d0' }; // Soft green theme
+        case 'In Progress':
+            return { bg: '#fef3c7', text: '#b45309', border: '#fde68a' }; // Soft amber/warning theme
+        case 'Pending':
+        default:
+            return { bg: '#f1f5f9', text: '#475569', border: '#cbd5e1' }; // Clean slate/neutral theme
+    }
+}
+
 function renderTasksTable(app) {
     const tbody = document.getElementById("taskTableBody"); 
     tbody.innerHTML = "";
@@ -192,18 +205,58 @@ function renderTasksTable(app) {
         tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--text-light)">No operational task items tracked.</td></tr>`;
         return;
     }
+    
     app.tasks.forEach((task) => {
+        let deadlineDisplay = 'N/A';
+        
+        // Formatted Clean DD-MM-YYYY Date Parser
+        if (task.deadline) {
+            const dateObj = new Date(task.deadline);
+            const day = String(dateObj.getUTCDate()).padStart(2, '0');
+            const month = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
+            const year = dateObj.getUTCFullYear();
+            const formattedDate = `${day}-${month}-${year}`;
+
+            const today = new Date();
+            today.setHours(0,0,0,0); 
+            
+            const targetDate = new Date(task.deadline);
+            targetDate.setHours(0,0,0,0);
+            
+            const timeDiff = targetDate.getTime() - today.getTime();
+            const daysLeft = Math.ceil(timeDiff / (1000 * 60 * 60 * 24));
+            
+            if (task.status === 'Completed') {
+                deadlineDisplay = `<span style="font-family: monospace; color: var(--text-light); text-decoration: line-through;">${formattedDate}</span>`;
+            } else if (daysLeft < 0) {
+                deadlineDisplay = `<span style="color:var(--danger); font-weight:bold; font-family: monospace;">⚠️ OVERDUE (${formattedDate})</span>`;
+            } else if (daysLeft <= 2) {
+                deadlineDisplay = `<span style="color:var(--warning); font-weight:bold; font-family: monospace;">⏳ DUE SOON (${formattedDate})</span>`;
+            } else {
+                deadlineDisplay = `<span style="font-family: monospace; color: var(--text-main);">${formattedDate}</span>`;
+            }
+        }
+
+        // Fetch dynamic status color presets based on the current record state
+        const statusColors = getTaskStatusStyle(task.status);
+
         tbody.innerHTML += `
-            <tr>
-                <td><strong>${task.name}</strong></td>
+            <tr id="task-row-${task.id}">
+                <td style="${task.status === 'Completed' ? 'text-decoration: line-through; color: var(--text-light);' : ''}">
+                    <strong>${task.name}</strong>
+                </td>
                 <td>
-                    <select class="inline-status-select" onchange="updateTaskStatus(${task.id}, this.value)">
+                    <select 
+                        class="inline-status-select" 
+                        style="background-color: ${statusColors.bg}; color: ${statusColors.text}; border: 1px solid ${statusColors.border}; font-weight: 600; padding: 4px 8px; border-radius: 4px; transition: all 0.2s ease;"
+                        onchange="handleLiveStatusChange(${task.id}, this)"
+                    >
                         <option value="Pending" ${task.status === 'Pending' ? 'selected' : ''}>Pending</option>
                         <option value="In Progress" ${task.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
                         <option value="Completed" ${task.status === 'Completed' ? 'selected' : ''}>Completed</option>
                     </select>
                 </td>
-                <td style="color: var(--text-light); font-family: monospace;">${task.deadline || 'N/A'}</td>
+                <td>${deadlineDisplay}</td>
                 <td style="text-align:center;">
                     <button class="btn-row-del" onclick="deleteTaskItem(${task.id})">❌</button>
                 </td>
@@ -468,6 +521,20 @@ function renderSubcatSchemaTable(subcat) {
                 <td style="text-align:center;"><button class="btn-row-del">❌</button></td>
             </tr>`;
     });
+}
+
+// Intercept select updates to dynamically swap element colors before committing to the database
+async function handleLiveStatusChange(taskId, selectElement) {
+    const newStatus = selectElement.value;
+    
+    // 1. Immediately switch styling elements locally for instant UI feedback
+    const colors = getTaskStatusStyle(newStatus);
+    selectElement.style.backgroundColor = colors.bg;
+    selectElement.style.color = colors.text;
+    selectElement.style.borderColor = colors.border;
+
+    // 2. Fire database state changes upstream asynchronously
+    await updateTaskStatus(taskId, newStatus);
 }
 
 // ==========================================
