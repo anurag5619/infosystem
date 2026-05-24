@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Peronal Information System</title>
+    <title>Personal Information System</title>
     <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
@@ -38,63 +38,66 @@
                     <span class="clock-time" id="clock-india">00:00 AM</span>
                 </div>
             </div>
+            
+            <div class="time-converter-bar">
+                <span class="converter-title">⏰ Converter Tool</span>
+                <input type="time" id="converterTime" value="12:00" onchange="convertTime()">
+                <select id="converterSource" onchange="convertTime()">
+                    <option value="America/Los_Angeles">South San Francisco (PT)</option>
+                    <option value="Europe/Madrid" selected>Madrid (CET)</option>
+                    <option value="Asia/Kolkata">India (IST)</option>
+                </select>
+                <div class="converter-results">
+                    <span>PT: <strong id="res-ssf">-</strong></span>
+                    <span>CET: <strong id="res-madrid">-</strong></span>
+                    <span>IST: <strong id="res-india">-</strong></span>
+                </div>
+            </div>
         </div>
 
-        <div class="empty-state" id="emptyState">
-            <h2>Personal Information Workspace</h2>
-            <p style="margin-top: 5px; color: var(--text-light);">Select an item from the tree architecture view to inspect or manage custom information schemas.</p>
+        <div id="emptyState" class="empty-state">
+            <h3>No Application Profile Loaded</h3>
+            <p>Select an option from the sidebar directory or initialize a new app component framework.</p>
         </div>
-        
-        <div id="dashboardData" style="display: none; width: 100%; flex-direction: column; gap: 12px;">
+
+        <div id="dashboardData" style="display:none; flex-direction:column; gap:15px; width:100%;">
             <div class="dashboard-header">
                 <div>
                     <h1 id="appNameTitle">Application Name</h1>
-                    <span id="appDomainHeader" style="font-size:11px; color:var(--text-light); font-weight:600; text-transform:uppercase;">Domain</span>
+                    <span id="appDomainHeader" style="color:var(--text-light); font-weight:500;">Domain</span>
                 </div>
                 <div class="header-actions">
-                    <button class="btn-action btn-subcat" onclick="addNewSubcategoryPrompt()">📂 + Subcategory</button>
+                    <button class="btn-action btn-subcat" onclick="addNewSubcategoryPrompt()">📂 Add Subcategory</button>
                     <button class="btn-action btn-rename" onclick="renameCurrentApplication()">✏️ Rename App</button>
                     <button class="btn-action btn-delete" onclick="deleteCurrentApplication()">🗑️ Delete App</button>
                 </div>
             </div>
 
             <div class="info-section">
-                <div class="section-title">📊 Summary </div>
+                <h3 class="section-title">📋 Core Specifications</h3>
                 <div class="grid-layout" id="coreSpecsGrid"></div>
-                
-                <div class="inline-task-form">
-                    <input type="text" id="newCoreKey" placeholder="New Spec Label (e.g., Technical SME, Vendor...)">
-                    <input type="text" id="newCoreVal" placeholder="Value Parameter Entry...">
-                    <button class="btn-submit-inline" onclick="addCoreSpecificationField()">Add New</button>
-                </div>
             </div>
 
             <div class="info-section">
-                <div class="section-title">🖥️ Other Details</div>
+                <h3 class="section-title">🖥️ Server Environments</h3>
                 <div class="grid-layout" id="serverEnvsGrid"></div>
-                
-                <div class="inline-task-form">
-                    <input type="text" id="newEnvKey" placeholder="Environment Label (e.g., Sandbox, Production Node B...)">
-                    <input type="text" id="newEnvVal" placeholder="Endpoint Server Address / URI...">
-                    <button class="btn-submit-inline" onclick="addServerEnvironmentField()">Add New</button>
-                </div>
             </div>
 
             <div class="info-section">
-                <div class="section-title">📋 Pending Tasks...</div>
+                <h3 class="section-title">⏱️ Operational Track Tasks</h3>
                 <table class="task-table">
                     <thead>
                         <tr>
-                            <th>Task Description</th>
-                            <th>Status</th>
-                            <th>Target Deadline</th>
-                            <th style="width: 40px; text-align: center;">Action</th>
+                            <th>Task Details</th>
+                            <th style="width: 140px;">Status</th>
+                            <th style="width: 160px;">Target Deadline</th>
+                            <th style="width: 50px; text-align:center;">Action</th>
                         </tr>
                     </thead>
                     <tbody id="taskTableBody"></tbody>
                 </table>
                 <div class="inline-task-form">
-                    <input type="text" id="newTaskName" placeholder="Append quick operational task tracking parameters...">
+                    <input type="text" id="newTaskName" placeholder="Describe tracking task parameters...">
                     <select id="newTaskStatus">
                         <option value="Pending">Pending</option>
                         <option value="In Progress">In Progress</option>
@@ -106,11 +109,11 @@
             </div>
         </div>
 
-        <div id="subcategoryData" style="display: none; width: 100%; flex-direction: column; gap: 12px;">
+        <div id="subcategoryData" style="display:none; flex-direction:column; gap:15px; width:100%;">
             <div class="dashboard-header">
                 <div>
-                    <h1 id="subcatViewTitle">Subcategory Scope Name</h1>
-                    <span id="subcatParentAppNameHeader" style="font-size:11px; color:var(--text-light); font-weight:600; text-transform:uppercase;">Parent Application</span>
+                    <h1 id="subcatViewTitle">Subcategory View</h1>
+                    <span id="subcatParentAppNameHeader" style="color:var(--text-light); font-weight:500;">Parent App</span>
                 </div>
                 <div class="header-actions">
                     <button class="btn-action btn-rename" onclick="renameCurrentSubcategory()">✏️ Rename Subcategory</button>
@@ -119,23 +122,18 @@
             </div>
 
             <div class="info-section">
-                <div class="section-title">🛠️ Custom Information Schema Fields Matrix</div>
-                <table class="task-table">
-                    <thead>
-                        <tr>
-                            <th style="width: 30%;">Information Label</th>
-                            <th>Details</th>
-                            <th style="width: 50px; text-align: center;">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody id="subcatSchemaTableBody"></tbody>
-                </table>
+                <h3 class="section-title" id="schemaSectionTitle">Managed Data Records</h3>
                 
-                <div class="inline-task-form">
-                    <input type="text" id="newSchemaKey" placeholder="e.g., Target Cluster DB Port, Security Certificate ID...">
-                    <input type="text" id="newSchemaValue" placeholder="e.g., 5432, cert-9482...">
-                    <button class="btn-submit-inline" onclick="addSubcategorySchemaField()">Add Entry</button>
+                <div style="overflow-x: auto; width: 100%;">
+                    <table class="task-table" id="subcatSchemaTable">
+                        <thead id="subcatSchemaTableHeader">
+                            </thead>
+                        <tbody id="subcatSchemaTableBody">
+                            </tbody>
+                    </table>
                 </div>
+
+                <div class="inline-task-form" id="subcatInlineFormContainer"></div>
             </div>
         </div>
 
@@ -149,13 +147,13 @@
             </div>
             <form id="appProfileForm" onsubmit="handleFormSubmission(event)">
                 <div style="display:flex; flex-direction:column; gap:12px;">
-                    <div class="form-group">
-                        <label>Application Name *</label>
-                        <input type="text" id="formName" required placeholder="e.g., Customer Portal (CRM)">
+                    <div class="form-group" style="display:flex; flex-direction:column; gap:4px;">
+                        <label style="font-weight:600; color:var(--text-main);">Application Name *</label>
+                        <input type="text" id="formName" required placeholder="e.g., Corporate Email Portal" style="padding:6px 8px; border:1px solid var(--border-color); border-radius:4px;">
                     </div>
-                    <div class="form-group">
-                        <label>Application Domain Category</label>
-                        <input type="text" id="formDomain" placeholder="e.g., Customer Experience">
+                    <div class="form-group" style="display:flex; flex-direction:column; gap:4px;">
+                        <label style="font-weight:600; color:var(--text-main);">Application Domain Category</label>
+                        <input type="text" id="formDomain" placeholder="e.g., Internal Comms" style="padding:6px 8px; border:1px solid var(--border-color); border-radius:4px;">
                     </div>
                 </div>
                 <div class="modal-actions">
@@ -165,6 +163,33 @@
             </form>
         </div>
     </div>
+    
+    <div class="modal" id="subcatFormModal" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Create New Subcategory Layer</h2>
+                <button onclick="closeSubcatModal()" style="background:none; border:none; font-size:1.4rem; cursor:pointer; color:var(--text-light)">&times;</button>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:12px;">
+                <div class="form-group" style="display:flex; flex-direction:column; gap:4px;">
+                    <label style="font-weight:600; color:var(--text-main);">Subcategory Title Name *</label>
+                    <input type="text" id="modalSubcatName" placeholder="e.g., Office 365 Accounts" style="padding:6px 8px; border:1px solid var(--border-color); border-radius:4px;">
+                </div>
+                <div class="form-group" style="display:flex; flex-direction:column; gap:4px;">
+                    <label style="font-weight:600; color:var(--text-main);">Schema Content Template Options</label>
+                    <select id="modalSubcatTemplate" style="padding:6px 8px; border:1px solid var(--border-color); border-radius:4px; background: white;">
+                        <option value="custom">Custom Configuration (Blank Sheets)</option>
+                        <option value="email">📧 Email Credentials Setup (Multi-Column Row Mode)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeSubcatModal()">Cancel</button>
+                <button type="button" class="btn-save" onclick="submitNewSubcategoryWithTemplate()">Create Subcategory</button>
+            </div>
+        </div>
+    </div>
+
     <script src="/scripts/functions.js"></script>
 </body>
 </html>
