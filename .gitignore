@@ -1,0 +1,14 @@
+# Dependency folders (Never upload node_modules)
+node_modules/
+dist/
+
+# Security Secrets & Personal Configuration Environment Files
+.env
+.env.local
+.env.development
+.env.production
+
+# Local IDE files and Operating System metadata
+.DS_Store
+.vscode/
+.idea/
